@@ -5,7 +5,6 @@ import com.lms.security.entity.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import jakarta.annotation.PostConstruct;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -19,15 +18,14 @@ import java.util.List;
 public class JwtService {
 
     private final JwtProperties jwtProperties;
-    private SecretKey signingKey;
+    private final SecretKey signingKey;
 
     public JwtService(JwtProperties jwtProperties) {
         this.jwtProperties = jwtProperties;
+        this.signingKey = buildSigningKey(jwtProperties.getSecret());
     }
 
-    @PostConstruct
-    void init() {
-        String secret = jwtProperties.getSecret();
+    private SecretKey buildSigningKey(String secret) {
         if (!StringUtils.hasText(secret)) {
             throw new IllegalStateException("app.jwt.secret must be configured");
         }
@@ -35,7 +33,7 @@ public class JwtService {
         if (keyBytes.length < 32) {
             throw new IllegalStateException("app.jwt.secret must be at least 32 bytes (256 bits) for HS256");
         }
-        this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+        return Keys.hmacShaKeyFor(keyBytes);
     }
 
     public String generateAccessToken(User user) {
