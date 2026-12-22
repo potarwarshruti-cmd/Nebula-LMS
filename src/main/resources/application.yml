@@ -27,6 +27,7 @@ app:
     refresh-token-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
   security:
     max-failed-login-attempts: ${MAX_FAILED_LOGIN_ATTEMPTS:5}
+    lock-duration-minutes: ${ACCOUNT_LOCK_DURATION_MINUTES:15}
     cors:
       allowed-origins:
         - ${CORS_ALLOWED_ORIGIN:http://localhost:3000}

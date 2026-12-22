@@ -9,6 +9,7 @@ import java.util.List;
 public class SecurityProperties {
 
     private int maxFailedLoginAttempts = 5;
+    private long lockDurationMinutes = 15L;
     private Cors cors = new Cors();
     private BootstrapAdmin bootstrapAdmin = new BootstrapAdmin();
 
@@ -18,6 +19,14 @@ public class SecurityProperties {
 
     public void setMaxFailedLoginAttempts(int maxFailedLoginAttempts) {
         this.maxFailedLoginAttempts = maxFailedLoginAttempts;
+    }
+
+    public long getLockDurationMinutes() {
+        return lockDurationMinutes;
+    }
+
+    public void setLockDurationMinutes(long lockDurationMinutes) {
+        this.lockDurationMinutes = lockDurationMinutes;
     }
 
     public Cors getCors() {

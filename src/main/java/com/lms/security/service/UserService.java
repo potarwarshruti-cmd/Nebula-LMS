@@ -59,6 +59,7 @@ public class UserService {
         User user = findUserById(userId);
         user.setAccountLocked(false);
         user.setFailedLoginAttempts(0);
+        user.setLockedAt(null);
         return UserResponse.from(userRepository.save(user));
     }
 

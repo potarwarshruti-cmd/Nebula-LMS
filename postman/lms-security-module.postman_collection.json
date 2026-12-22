@@ -6,6 +6,7 @@
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "studentUserId", "value": "2" },
     { "key": "studentToken", "value": "" },
     { "key": "studentRefreshToken", "value": "" },
     { "key": "instructorToken", "value": "" },
@@ -15,6 +16,17 @@
   "item": [
     {
       "name": "1. Register Student",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.id) { pm.collectionVariables.set('studentUserId', json.id); }"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "POST",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -198,6 +210,44 @@
         "method": "GET",
         "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
         "url": "{{baseUrl}}/api/admin/users"
+      }
+    },
+    {
+      "name": "13b. Admin Update User Role (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/admin/users/{{studentUserId}}/role",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"role\": \"INSTRUCTOR\"\n}"
+        }
+      }
+    },
+    {
+      "name": "13c. Admin Update User Status (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/admin/users/{{studentUserId}}/status",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"ACTIVE\"\n}"
+        }
+      }
+    },
+    {
+      "name": "13d. Admin Unlock User Account (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/api/admin/users/{{studentUserId}}/unlock"
       }
     },
     {

@@ -73,7 +73,7 @@ export JWT_SECRET="replace-with-a-cryptographically-random-32-plus-byte-secret"
 ```
 
 ### Admin Provisioning Rules
-Public registration (`POST /api/auth/register`) strictly prohibits `ADMIN` role assignment (`403 Forbidden`). An initial `ADMIN` account can be provisioned safely via externalized bootstrap properties/environment variables (`BOOTSTRAP_ADMIN_ENABLED=true`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`). In the `local` profile only, a development admin (`admin@lms.local`) is bootstrapped if not already present. Once logged in, an `ADMIN` can promote other users via `PATCH /api/admin/users/{id}/role`.
+Public registration (`POST /api/auth/register`) strictly prohibits `ADMIN` role assignment (`403 Forbidden`). An initial `ADMIN` account can be provisioned safely via externalized bootstrap properties/environment variables (`BOOTSTRAP_ADMIN_ENABLED=true`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`). In the `local` profile only, a development admin (`admin@lms.local`) is bootstrapped if not already present. Once logged in, an `ADMIN` can promote other users via `PUT /api/admin/users/{id}/role`.
 
 ---
 
@@ -104,9 +104,9 @@ java -jar target/lms-security-module-1.0.0.jar
 | Create Courses (`POST /api/courses`) | No (`403`) | Yes | Yes |
 | Delete Courses (`DELETE /api/courses/{id}`) | No (`403`) | No (`403`) | Yes |
 | List All Users (`GET /api/admin/users`) | No (`403`) | No (`403`) | Yes |
-| Change User Role (`PATCH /api/admin/users/{id}/role`) | No (`403`) | No (`403`) | Yes |
-| Activate/Deactivate User (`PATCH /api/admin/users/{id}/status`) | No (`403`) | No (`403`) | Yes |
-| Unlock Locked User (`PATCH /api/admin/users/{id}/unlock`) | No (`403`) | No (`403`) | Yes |
+| Change User Role (`PUT /api/admin/users/{id}/role`) | No (`403`) | No (`403`) | Yes |
+| Activate/Deactivate User (`PUT /api/admin/users/{id}/status`) | No (`403`) | No (`403`) | Yes |
+| Unlock Locked User (`PUT /api/admin/users/{id}/unlock`) | No (`403`) | No (`403`) | Yes |
 
 ---
 
@@ -115,7 +115,7 @@ java -jar target/lms-security-module-1.0.0.jar
 1. **Register (`POST /api/auth/register`)**: Client submits `name`, `email`, `password` (8–100 chars, uppercase, lowercase, digit, special char), and `role` (`STUDENT` or `INSTRUCTOR`). Password is hashed with BCrypt and the user is stored as `ACTIVE`.
 2. **Login (`POST /api/auth/login`)**: Credentials are verified via Spring Security `AuthenticationManager`.
    - Inactive accounts (`INACTIVE`) and locked accounts (`accountLocked = true`) are rejected with `403 Forbidden`.
-   - Bad credentials increment `failedLoginAttempts` and return `401 Unauthorized`. After **5 consecutive failures**, the account is locked.
+   - Bad credentials increment `failedLoginAttempts` and return `401 Unauthorized`. After **5 consecutive failures**, the account is locked (`accountLocked = true`, `lockedAt` recorded). Locked accounts automatically unlock after the configured lock duration (`ACCOUNT_LOCK_DURATION_MINUTES`, default 15 minutes) or immediately via an `ADMIN` call to `PUT /api/admin/users/{id}/unlock`.
    - Successful login resets `failedLoginAttempts` to `0`, generates a short-lived JWT access token (~15 minutes) containing user identity and role claims, and persists a cryptographic refresh token in the `refresh_tokens` table.
 3. **Authorize Protected APIs**: Requests include `Authorization: Bearer <accessToken>`. `JwtAuthenticationFilter` validates signature, expiration, user status, and lock state before populating `SecurityContextHolder`.
 4. **Refresh Access Token (`POST /api/auth/refresh`)**: Validates that the refresh token exists, is not revoked, is not expired, and belongs to an active, unlocked user before issuing a new access token.
@@ -138,9 +138,9 @@ java -jar target/lms-security-module-1.0.0.jar
 |---|---|---|---|
 | `GET` | `/api/me` | Authenticated | Retrieve current user's profile (`200 OK`) |
 | `GET` | `/api/admin/users` | `ADMIN` | List all users (`200 OK`) |
-| `PATCH` | `/api/admin/users/{id}/role` | `ADMIN` | Update a user's role (`200 OK`) |
-| `PATCH` | `/api/admin/users/{id}/status` | `ADMIN` | Set `ACTIVE` or `INACTIVE` status; deactivating revokes active tokens (`200 OK`) |
-| `PATCH` | `/api/admin/users/{id}/unlock` | `ADMIN` | Reset failed attempts and unlock an account (`200 OK`) |
+| `PUT` | `/api/admin/users/{id}/role` | `ADMIN` | Update a user's role (`200 OK`) |
+| `PUT` | `/api/admin/users/{id}/status` | `ADMIN` | Set `ACTIVE` or `INACTIVE` status; deactivating revokes active tokens (`200 OK`) |
+| `PUT` | `/api/admin/users/{id}/unlock` | `ADMIN` | Reset failed attempts and unlock an account (`200 OK`) |
 
 ### Course APIs
 | Method | Endpoint | Access | Description |

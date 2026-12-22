@@ -70,6 +70,7 @@ public class AuthService {
 
     public AuthResponse login(LoginRequest request) {
         String normalizedEmail = SecurityUtils.normalizeEmail(request.email());
+        loginAttemptService.unlockIfLockExpired(normalizedEmail);
 
         try {
             authenticationManager.authenticate(

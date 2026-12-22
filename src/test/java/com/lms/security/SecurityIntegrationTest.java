@@ -33,8 +33,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -171,7 +171,7 @@ class SecurityIntegrationTest {
 
         // Admin unlocks the account
         String adminToken = loginAndGetAccessToken("admin@lms.edu", "AdminPass@1");
-        mockMvc.perform(patch("/api/admin/users/" + user.getId() + "/unlock")
+        mockMvc.perform(put("/api/admin/users/" + user.getId() + "/unlock")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accountLocked").value(false));
@@ -181,6 +181,27 @@ class SecurityIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(correctLogin)))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void login_shouldAutomaticallyUnlockAccountAfterLockDurationExpires() throws Exception {
+        User user = createUser("Timed Lock", "timed@lms.edu", "StrongPass@1", Role.STUDENT, AccountStatus.ACTIVE);
+        user.setAccountLocked(true);
+        user.setFailedLoginAttempts(5);
+        user.setLockedAt(java.time.Instant.now().minus(java.time.Duration.ofMinutes(16)));
+        userRepository.save(user);
+
+        LoginRequest correctLogin = new LoginRequest("timed@lms.edu", "StrongPass@1");
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(correctLogin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty());
+
+        User unlocked = userRepository.findById(user.getId()).orElseThrow();
+        assertThat(unlocked.isAccountLocked()).isFalse();
+        assertThat(unlocked.getFailedLoginAttempts()).isZero();
+        assertThat(unlocked.getLockedAt()).isNull();
     }
 
     @Test
@@ -316,30 +337,36 @@ class SecurityIntegrationTest {
     @Test
     void adminUserManagement_shouldAllowAdminAndForbidNonAdmin() throws Exception {
         User student = createUser("Student", "student@lms.edu", "StrongPass@1", Role.STUDENT, AccountStatus.ACTIVE);
+        createUser("Instructor", "instructor@lms.edu", "StrongPass@1", Role.INSTRUCTOR, AccountStatus.ACTIVE);
         createUser("Admin", "admin@lms.edu", "StrongPass@1", Role.ADMIN, AccountStatus.ACTIVE);
 
         String studentToken = loginAndGetAccessToken("student@lms.edu", "StrongPass@1");
+        String instructorToken = loginAndGetAccessToken("instructor@lms.edu", "StrongPass@1");
         String adminToken = loginAndGetAccessToken("admin@lms.edu", "StrongPass@1");
 
-        // Student cannot access /api/admin/users
+        // Student and Instructor cannot access /api/admin/users
         mockMvc.perform(get("/api/admin/users")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + studentToken))
                 .andExpect(status().isForbidden());
 
-        // Admin can list users, update role, and deactivate user
+        mockMvc.perform(get("/api/admin/users")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + instructorToken))
+                .andExpect(status().isForbidden());
+
+        // Admin can list users, update role, and deactivate user via PUT
         mockMvc.perform(get("/api/admin/users")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2));
+                .andExpect(jsonPath("$.length()").value(3));
 
-        mockMvc.perform(patch("/api/admin/users/" + student.getId() + "/role")
+        mockMvc.perform(put("/api/admin/users/" + student.getId() + "/role")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new UpdateRoleRequest(Role.INSTRUCTOR))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("INSTRUCTOR"));
 
-        mockMvc.perform(patch("/api/admin/users/" + student.getId() + "/status")
+        mockMvc.perform(put("/api/admin/users/" + student.getId() + "/status")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new UpdateStatusRequest(AccountStatus.INACTIVE))))

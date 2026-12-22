@@ -16,8 +16,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -48,7 +48,7 @@ public class AdminController {
         return ResponseEntity.ok(userService.getAllUsers());
     }
 
-    @PatchMapping("/{id}/role")
+    @PutMapping("/{id}/role")
     @Operation(summary = "Update user role", description = "Updates a user's role. Requires ADMIN role.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Role updated successfully"),
@@ -62,7 +62,7 @@ public class AdminController {
         return ResponseEntity.ok(userService.updateUserRole(id, request.role()));
     }
 
-    @PatchMapping("/{id}/status")
+    @PutMapping("/{id}/status")
     @Operation(summary = "Activate or deactivate user", description = "Updates user status (ACTIVE/INACTIVE). Deactivating revokes active refresh tokens.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Status updated successfully"),
@@ -76,7 +76,7 @@ public class AdminController {
         return ResponseEntity.ok(userService.updateUserStatus(id, request.status()));
     }
 
-    @PatchMapping("/{id}/unlock")
+    @PutMapping("/{id}/unlock")
     @Operation(summary = "Unlock user account", description = "Resets failed login attempts and unlocks a locked account. Requires ADMIN role.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Account unlocked successfully"),
